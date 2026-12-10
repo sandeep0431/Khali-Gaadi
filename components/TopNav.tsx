@@ -6,6 +6,7 @@ import { Truck } from "lucide-react";
 
 const LINKS = [
   { href: "/sim", label: "Phone simulator" },
+  { href: "/driver", label: "Smartphone voice" },
   { href: "/trader", label: "Trader form" },
   { href: "/ops", label: "Ops dashboard" },
 ];

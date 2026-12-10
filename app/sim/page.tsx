@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   AlertTriangle,
 } from "lucide-react";
+import { extensionForAudioMime, pickSupportedAudioMime } from "@/lib/audio-recorder";
 
 interface SimDriver {
   id: string;
@@ -246,7 +247,8 @@ export default function SimulatorPage() {
     try {
       const form = new FormData();
       form.append("phone", activePhone);
-      form.append("audio", blob, label.endsWith(".wav") ? label : "note.webm");
+      const ext = label.endsWith(".wav") ? "wav" : extensionForAudioMime(blob.type);
+      form.append("audio", blob, label.endsWith(".wav") ? label : `note.${ext}`);
       if (simulatedTranscript !== undefined) {
         form.append("simulatedTranscript", simulatedTranscript);
       }
@@ -309,19 +311,21 @@ export default function SimulatorPage() {
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream, {
-        mimeType: MediaRecorder.isTypeSupported("audio/webm")
-          ? "audio/webm"
-          : undefined,
-      });
+      const preferredMime = pickSupportedAudioMime();
+      const recorder = new MediaRecorder(
+        stream,
+        preferredMime ? { mimeType: preferredMime } : undefined
+      );
       chunksRef.current = [];
       recorder.ondataavailable = (ev) => {
         if (ev.data.size > 0) chunksRef.current.push(ev.data);
       };
       recorder.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
-        void submitVoiceBlob(blob, "mic-note.webm");
+        const actualMime = recorder.mimeType || preferredMime || "audio/webm";
+        const ext = extensionForAudioMime(actualMime);
+        const blob = new Blob(chunksRef.current, { type: actualMime });
+        void submitVoiceBlob(blob, `mic-note.${ext}`);
       };
 
       mediaRecorderRef.current = recorder;

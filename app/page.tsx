@@ -37,6 +37,9 @@ export default function HomePage() {
               <Phone size={16} aria-hidden="true" />
               Open phone simulator
             </Link>
+            <Link href="/driver" className="btn">
+              Smartphone voice
+            </Link>
             <Link href="/trader" className="btn">
               Post a load
               <ArrowRight size={16} aria-hidden="true" />

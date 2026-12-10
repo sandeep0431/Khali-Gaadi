@@ -61,7 +61,14 @@ export async function transcribe(audio: Blob): Promise<SttResult> {
   if (sarvamKey) {
     try {
       const form = new FormData();
-      const ext = audio.type?.includes("wav") ? "wav" : "webm";
+      const t = (audio.type || "").toLowerCase();
+      const ext = t.includes("wav")
+        ? "wav"
+        : t.includes("mp4") || t.includes("m4a")
+          ? "mp4"
+          : t.includes("ogg")
+            ? "ogg"
+            : "webm";
       form.append("file", audio, `note.${ext}`);
       form.append("model", process.env.SARVAM_STT_MODEL?.trim() || "saaras:v4");
       form.append("language_code", "od-IN");
