@@ -82,7 +82,24 @@ export async function POST(
         "contacts_revealed"
       );
 
-      return NextResponse.json({ ok: true, status: "contacts_revealed" });
+      return NextResponse.json({
+        ok: true,
+        status: "contacts_revealed",
+        matchShortId: match.short_id,
+        driver: driver
+          ? {
+              name: driver.name,
+              phone: driver.phone,
+              vehicle_reg: driver.vehicle_reg,
+            }
+          : null,
+        trader: trader
+          ? {
+              name: trader.name,
+              phone: trader.phone,
+            }
+          : null,
+      });
     }
 
     if (action === "reject") {

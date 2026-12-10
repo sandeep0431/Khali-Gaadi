@@ -77,6 +77,14 @@ export default function OpsDashboardPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [moreOpenId, setMoreOpenId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [revealedNotice, setRevealedNotice] = useState<{
+    matchShortId: number;
+    driverName: string;
+    driverPhone: string;
+    vehicleReg: string;
+    traderName: string;
+    traderPhone: string;
+  } | null>(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -91,7 +99,7 @@ export default function OpsDashboardPage() {
       setData(json);
       if (selected) {
         const updated = json.rows.find((r) => r.id === selected.id) || null;
-        if (updated) setSelected(updated);
+        setSelected(updated);
       }
     } catch {
       // ignore transient poll errors
@@ -114,10 +122,25 @@ export default function OpsDashboardPage() {
       const res = await fetch(`/api/ops/matches/${matchId}/${action}`, {
         method: "POST",
       });
+      const d = (await res.json()) as {
+        error?: string;
+        matchShortId?: number;
+        driver?: { name?: string | null; phone?: string | null; vehicle_reg?: string | null } | null;
+        trader?: { name?: string | null; phone?: string | null } | null;
+      };
       if (!res.ok) {
-        const d = (await res.json()) as { error?: string };
         setErrorMsg(d.error || `Failed to run ${action}.`);
         return;
+      }
+      if (action === "reveal" && d.matchShortId) {
+        setRevealedNotice({
+          matchShortId: d.matchShortId,
+          driverName: d.driver?.name || "Driver",
+          driverPhone: d.driver?.phone || "—",
+          vehicleReg: d.driver?.vehicle_reg || "Unverified",
+          traderName: d.trader?.name || "Trader",
+          traderPhone: d.trader?.phone || "—",
+        });
       }
       await loadData();
     } catch {
@@ -213,6 +236,48 @@ export default function OpsDashboardPage() {
         >
           <AlertTriangle size={16} aria-hidden="true" />
           <span>E-way bill lookup unavailable. Manual entry active.</span>
+        </div>
+      )}
+
+      {revealedNotice && (
+        <div
+          className="panel plate-enter"
+          role="status"
+          style={{
+            padding: "12px 16px",
+            marginBottom: 16,
+            background: "var(--go-bg)",
+            color: "var(--go)",
+            borderColor: "var(--go)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            flexWrap: "wrap",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <Check size={16} aria-hidden="true" />
+            <span>
+              <strong>Contacts revealed</strong> for{" "}
+              <span className="plate">M-{revealedNotice.matchShortId}</span>
+              {" — "}
+              Driver: <strong>{revealedNotice.driverName}</strong> (
+              <span className="num">{revealedNotice.driverPhone}</span>,{" "}
+              {revealedNotice.vehicleReg}) · Trader:{" "}
+              <strong>{revealedNotice.traderName}</strong> (
+              <span className="num">{revealedNotice.traderPhone}</span>). SMS
+              sent to both.
+            </span>
+          </div>
+          <button
+            type="button"
+            className="btn btn-sm"
+            aria-label="Dismiss revealed contacts notice"
+            onClick={() => setRevealedNotice(null)}
+          >
+            <X size={14} aria-hidden="true" />
+          </button>
         </div>
       )}
 
@@ -385,7 +450,11 @@ export default function OpsDashboardPage() {
                             {row.request?.dest_hub ?? "?"}
                           </div>
                           <div className="hint">
-                            {row.driver?.name || row.driver?.masked_phone}
+                            {row.driver?.name || "Driver"} ·{" "}
+                            {row.status === "contacts_revealed" ||
+                            row.status === "completed"
+                              ? `${row.driver?.phone ?? "—"} / Trader: ${row.trader?.phone ?? "—"}`
+                              : row.driver?.masked_phone}
                           </div>
                         </td>
                         <td>
