@@ -2,33 +2,35 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Truck } from "lucide-react";
+import { Truck, Mic } from "lucide-react";
 
 const LINKS = [
-  { href: "/sim", label: "Phone simulator" },
-  { href: "/driver", label: "Smartphone voice" },
-  { href: "/trader", label: "Trader form" },
-  { href: "/ops", label: "Ops dashboard" },
+  { href: "/", label: "Home" },
+  { href: "/sim", label: "Simulator" },
+  { href: "/driver", label: "Smartphone" },
+  { href: "/trader", label: "Trader" },
+  { href: "/ops", label: "Ops" },
 ];
 
 export function TopNav() {
   const pathname = usePathname();
 
   return (
-    <header className="topnav">
-      <div className="topnav-inner">
+    <header className="topnav-wrap">
+      <div className="topnav">
         <Link href="/" className="topnav-brand">
-          <Truck size={18} strokeWidth={1.75} aria-hidden="true" />
-          <span>Khali Gaadi</span>
-          <span className="plate" style={{ fontSize: 13 }}>
-            OD
+          <span className="topnav-logo-badge">
+            <Truck size={18} strokeWidth={2} aria-hidden="true" />
           </span>
+          <span>KHALI GAADI</span>
         </Link>
 
         <nav className="topnav-links" aria-label="Primary">
           {LINKS.map((item) => {
             const active =
-              pathname === item.href || pathname.startsWith(`${item.href}/`);
+              item.href === "/"
+                ? pathname === "/"
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <Link
                 key={item.href}
@@ -40,6 +42,11 @@ export function TopNav() {
             );
           })}
         </nav>
+
+        <Link href="/driver" className="btn btn-primary btn-sm">
+          <Mic size={14} aria-hidden="true" />
+          Record Voice
+        </Link>
       </div>
     </header>
   );

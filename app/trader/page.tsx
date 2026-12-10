@@ -76,6 +76,13 @@ export default function TraderPage() {
 
   useEffect(() => {
     void refreshData();
+    if (typeof window !== "undefined") {
+      const p = new URLSearchParams(window.location.search);
+      const from = p.get("from");
+      const to = p.get("to");
+      if (from) setPickupHub(from);
+      if (to) setDropHub(to);
+    }
   }, [refreshData]);
 
   async function fetchEwayBill() {

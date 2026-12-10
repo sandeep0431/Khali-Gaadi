@@ -622,9 +622,10 @@ export default function OpsDashboardPage() {
                   <div
                     className="panel"
                     style={{
-                      padding: 8,
+                      padding: 10,
                       marginTop: 4,
-                      background: "var(--concrete)",
+                      background: "var(--surface-soft)",
+                      borderRadius: 10,
                     }}
                     lang={
                       selected.request?.transcript &&
@@ -641,9 +642,9 @@ export default function OpsDashboardPage() {
                   <pre
                     style={{
                       margin: "4px 0 0",
-                      padding: 8,
-                      background: "var(--concrete)",
-                      borderRadius: 4,
+                      padding: 10,
+                      background: "var(--surface-soft)",
+                      borderRadius: 10,
                       fontSize: 12,
                       overflowX: "auto",
                     }}
@@ -669,8 +670,8 @@ export default function OpsDashboardPage() {
                         <div
                           key={ev.id}
                           style={{
-                            borderLeft: "2px solid var(--tarp)",
-                            paddingLeft: 8,
+                            borderLeft: "2px solid var(--accent)",
+                            paddingLeft: 10,
                             fontSize: 13,
                           }}
                         >

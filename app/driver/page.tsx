@@ -108,6 +108,12 @@ export default function SmartphoneDriverPage() {
 
   useEffect(() => {
     void loadDrivers();
+    if (typeof window !== "undefined") {
+      const p = new URLSearchParams(window.location.search);
+      const from = p.get("from");
+      const to = p.get("to");
+      if (from && to) setRouteInput(`${from}-${to}`);
+    }
   }, [loadDrivers]);
 
   useEffect(() => {
@@ -492,9 +498,9 @@ export default function SmartphoneDriverPage() {
           {stepsLog.length > 0 && (
             <div
               style={{
-                background: "var(--concrete)",
-                borderRadius: 4,
-                padding: 10,
+                background: "var(--surface-soft)",
+                borderRadius: 12,
+                padding: 12,
                 fontSize: 13,
                 display: "flex",
                 flexDirection: "column",
@@ -584,11 +590,11 @@ export default function SmartphoneDriverPage() {
                 <div
                   key={m.id}
                   style={{
-                    padding: "8px 10px",
-                    borderRadius: 4,
+                    padding: "10px 12px",
+                    borderRadius: 12,
                     border: "1px solid var(--rule)",
                     background:
-                      m.direction === "in" ? "var(--concrete)" : "var(--panel)",
+                      m.direction === "in" ? "var(--surface-soft)" : "var(--surface)",
                     fontSize: 14,
                   }}
                   lang={/[\u0B00-\u0B7F]/.test(m.body) ? "or" : "en"}
