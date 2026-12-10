@@ -24,8 +24,11 @@ export async function GET() {
       }
     }
 
+    const sorted = [...loads].sort((a, b) => b.short_id - a.short_id);
+    const visible = sorted.slice(0, 60);
+
     return NextResponse.json({
-      loads: loads.map((l) => ({
+      loads: visible.map((l) => ({
         id: l.id,
         short_id: l.short_id,
         pickup_hub: l.pickup_hub,
@@ -39,6 +42,7 @@ export async function GET() {
         status: l.status,
         match: activeByLoad.get(l.id) ?? null,
       })),
+      totalOpen: loads.length,
       outage,
     });
   } catch (err) {

@@ -4,6 +4,11 @@ import crypto from "node:crypto";
 import { haversineKm } from "./geo";
 import { SEED_HUBS } from "./seed-data";
 import {
+  buildExtraSyntheticDrivers,
+  buildExtraSyntheticLoads,
+  buildExtraSyntheticTraders,
+} from "./synthetic-bulk";
+import {
   AuditEvent,
   ConsentRecord,
   Driver,
@@ -45,13 +50,14 @@ function createInitialStore(): StoreData {
   const minsAgo = (m: number) => new Date(now - m * 60_000).toISOString();
   const hrsFromNow = (h: number) => new Date(now + h * 3_600_000).toISOString();
 
-  const drivers: Driver[] = [
+  const baseDrivers: Driver[] = [
     { id: "10000000-0000-0000-0000-000000000001", phone: "9000000001", name: "Raju Behera", vehicle_reg: "OD 05 X 1234", vehicle_status: "verified", language: "or", no_show_count: 0, assisted_by: null, created_at: minsAgo(300) },
     { id: "10000000-0000-0000-0000-000000000002", phone: "9000000002", name: "Sukanta Swain", vehicle_reg: "OD 02 X 4521", vehicle_status: "verified", language: "or", no_show_count: 0, assisted_by: null, created_at: minsAgo(280) },
     { id: "10000000-0000-0000-0000-000000000003", phone: "9000000003", name: "Manas Rout", vehicle_reg: "OD 13 X 7788", vehicle_status: "unverified", language: "or", no_show_count: 1, assisted_by: "Cuttack Truck Union Desk", created_at: minsAgo(260) },
     { id: "10000000-0000-0000-0000-000000000004", phone: "9000000004", name: "Pradip Mohanty", vehicle_reg: "OD 04 X 9910", vehicle_status: "verified", language: "or", no_show_count: 0, assisted_by: null, created_at: minsAgo(240) },
     { id: "10000000-0000-0000-0000-000000000005", phone: "9000000005", name: "Bikash Das", vehicle_reg: "OD 01 X 3309", vehicle_status: "verified", language: "or", no_show_count: 3, assisted_by: null, created_at: minsAgo(220) },
   ];
+  const drivers: Driver[] = [...baseDrivers, ...buildExtraSyntheticDrivers(minsAgo(200))];
 
   const consents: ConsentRecord[] = drivers.map((d) => ({
     id: crypto.randomUUID(),
@@ -62,15 +68,16 @@ function createInitialStore(): StoreData {
     withdrawn_at: null,
   }));
 
-  const traders: Trader[] = [
+  const baseTraders: Trader[] = [
     { id: "20000000-0000-0000-0000-000000000001", phone: "9000010001", name: "Balaram Sahoo (Malgodown)", assisted_by: null, created_at: minsAgo(300) },
     { id: "20000000-0000-0000-0000-000000000002", phone: "9000010002", name: "Nirmala FPO Puri", assisted_by: "Pipili Mandi Desk", created_at: minsAgo(290) },
     { id: "20000000-0000-0000-0000-000000000003", phone: "9000010003", name: "Satyajit Patra Traders", assisted_by: null, created_at: minsAgo(280) },
     { id: "20000000-0000-0000-0000-000000000004", phone: "9000010004", name: "Kalinga Agro Supply", assisted_by: null, created_at: minsAgo(270) },
     { id: "20000000-0000-0000-0000-000000000005", phone: "9000010005", name: "Maa Tarini Hardware", assisted_by: null, created_at: minsAgo(260) },
   ];
+  const traders: Trader[] = [...baseTraders, ...buildExtraSyntheticTraders(minsAgo(200))];
 
-  const loads: Load[] = [
+  const baseLoads: Load[] = [
     { id: "30000000-0000-0000-0000-000000000041", short_id: 41, trader_id: traders[0].id, pickup_hub: "CTC", drop_hub: "BBSR", goods: "parboiled rice", weight_t: 2.0, price_inr: 2600, pickup_by: hrsFromNow(3), ewb_no: "EWB-OD-1001", entry_mode: "api", status: "open", created_at: minsAgo(120) },
     { id: "30000000-0000-0000-0000-000000000042", short_id: 42, trader_id: traders[2].id, pickup_hub: "CTC", drop_hub: "KHD", goods: "2 t rice bags", weight_t: 2.0, price_inr: 3200, pickup_by: hrsFromNow(4), ewb_no: "EWB-OD-1002", entry_mode: "api", status: "open", created_at: minsAgo(110) },
     { id: "30000000-0000-0000-0000-000000000043", short_id: 43, trader_id: traders[3].id, pickup_hub: "CTC", drop_hub: "BBSR", goods: "chana dal sacks", weight_t: 1.5, price_inr: 2300, pickup_by: hrsFromNow(5), ewb_no: null, entry_mode: "manual", status: "open", created_at: minsAgo(100) },
@@ -81,6 +88,10 @@ function createInitialStore(): StoreData {
     { id: "30000000-0000-0000-0000-000000000048", short_id: 48, trader_id: traders[4].id, pickup_hub: "RKL", drop_hub: "SBP", goods: "steel TMT bars", weight_t: 5.0, price_inr: 8500, pickup_by: hrsFromNow(8), ewb_no: "EWB-OD-1004", entry_mode: "api", status: "open", created_at: minsAgo(50) },
     { id: "30000000-0000-0000-0000-000000000049", short_id: 49, trader_id: traders[1].id, pickup_hub: "PURI", drop_hub: "BBSR", goods: "fresh brinjal", weight_t: 1.0, price_inr: 2200, pickup_by: hrsFromNow(2), ewb_no: null, entry_mode: "manual", status: "matched", created_at: minsAgo(40) },
     { id: "30000000-0000-0000-0000-000000000050", short_id: 50, trader_id: traders[4].id, pickup_hub: "JJP", drop_hub: "CTC", goods: "fly-ash bricks", weight_t: 3.0, price_inr: 3900, pickup_by: hrsFromNow(2), ewb_no: null, entry_mode: "manual", status: "assigned", created_at: minsAgo(55) },
+  ];
+  const loads: Load[] = [
+    ...baseLoads,
+    ...buildExtraSyntheticLoads(traders.map((t) => t.id), 51, 190),
   ];
 
   const driver_requests: DriverRequest[] = [
@@ -110,7 +121,7 @@ function createInitialStore(): StoreData {
     audit_events,
     system_flags: { interop_outage: false },
     keep_alive: { id: 1, pinged_at: new Date().toISOString() },
-    seq: { load: 50, match: 124, audit: 2 },
+    seq: { load: 240, match: 124, audit: 2 },
   };
 }
 

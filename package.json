@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "tsc -p tests/tsconfig.json && node .local-data/test-dist/tests/verify.js"
+    "test": "tsc -p tests/tsconfig.json && node .local-data/test-dist/tests/verify.js",
+    "seed": "node scripts/seed-supabase.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",

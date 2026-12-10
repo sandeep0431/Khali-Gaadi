@@ -30,6 +30,7 @@ interface TraderLoadItem {
 export default function TraderPage() {
   const [hubs, setHubs] = useState<Hub[]>([]);
   const [loads, setLoads] = useState<TraderLoadItem[]>([]);
+  const [totalOpen, setTotalOpen] = useState(0);
 
   const [ewbNo, setEwbNo] = useState("");
   const [ewbNotice, setEwbNotice] = useState<string | null>(null);
@@ -66,8 +67,12 @@ export default function TraderPage() {
         setHubs(hData.hubs || []);
       }
       if (loadRes.ok) {
-        const lData = (await loadRes.json()) as { loads: TraderLoadItem[] };
+        const lData = (await loadRes.json()) as {
+          loads: TraderLoadItem[];
+          totalOpen?: number;
+        };
         setLoads(lData.loads || []);
+        setTotalOpen(lData.totalOpen ?? lData.loads?.length ?? 0);
       }
     } catch {
       // ignore
@@ -451,7 +456,9 @@ export default function TraderPage() {
       </form>
 
       <section style={{ marginTop: 28 }}>
-        <h2 style={{ marginBottom: 10 }}>Open loads on corridors</h2>
+        <h2 style={{ marginBottom: 10 }}>
+          Open loads on corridors{totalOpen > 0 ? ` (${totalOpen} open)` : ""}
+        </h2>
         <div className="table-wrap">
           <table className="ops-table">
             <thead>

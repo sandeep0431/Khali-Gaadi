@@ -1,24 +1,39 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, MapPin, Navigation } from "lucide-react";
 
-const HUBS = [
-  { code: "CTC", label: "Cuttack (CTC)" },
-  { code: "BBSR", label: "Bhubaneswar (BBSR)" },
-  { code: "KHD", label: "Khurda (KHD)" },
-  { code: "PURI", label: "Puri (PURI)" },
-  { code: "JJP", label: "Jajpur (JJP)" },
-  { code: "BLS", label: "Balasore (BLS)" },
-  { code: "PRD", label: "Paradip (PRD)" },
+interface HubOption {
+  code: string;
+  name_en: string;
+}
+
+const DEFAULT_HUBS: HubOption[] = [
+  { code: "CTC", name_en: "Cuttack" },
+  { code: "BBSR", name_en: "Bhubaneswar" },
+  { code: "KHD", name_en: "Khurda" },
+  { code: "PURI", name_en: "Puri" },
+  { code: "JJP", name_en: "Jajpur" },
+  { code: "BLS", name_en: "Balasore" },
+  { code: "SBP", name_en: "Sambalpur" },
 ];
 
 export function HeroRouteBar() {
   const router = useRouter();
+  const [hubs, setHubs] = useState<HubOption[]>(DEFAULT_HUBS);
   const [fromHub, setFromHub] = useState("CTC");
   const [toHub, setToHub] = useState("BBSR");
   const [channel, setChannel] = useState("/driver");
+
+  useEffect(() => {
+    fetch("/api/hubs")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { hubs?: HubOption[] } | null) => {
+        if (d?.hubs && d.hubs.length > 0) setHubs(d.hubs);
+      })
+      .catch(() => {});
+  }, []);
 
   function handleGo(e: React.FormEvent) {
     e.preventDefault();
@@ -30,7 +45,7 @@ export function HeroRouteBar() {
       <div className="field">
         <label htmlFor="hero-from">
           <MapPin size={12} style={{ verticalAlign: "-1px", marginRight: 4 }} aria-hidden="true" />
-          Origin Hub
+          Origin District / Hub
         </label>
         <select
           id="hero-from"
@@ -38,9 +53,9 @@ export function HeroRouteBar() {
           value={fromHub}
           onChange={(e) => setFromHub(e.target.value)}
         >
-          {HUBS.map((h) => (
+          {hubs.map((h) => (
             <option key={h.code} value={h.code}>
-              {h.label}
+              {h.name_en} ({h.code})
             </option>
           ))}
         </select>
@@ -49,7 +64,7 @@ export function HeroRouteBar() {
       <div className="field">
         <label htmlFor="hero-to">
           <Navigation size={12} style={{ verticalAlign: "-1px", marginRight: 4 }} aria-hidden="true" />
-          Destination Hub
+          Destination District / Hub
         </label>
         <select
           id="hero-to"
@@ -57,9 +72,9 @@ export function HeroRouteBar() {
           value={toHub}
           onChange={(e) => setToHub(e.target.value)}
         >
-          {HUBS.map((h) => (
+          {hubs.map((h) => (
             <option key={h.code} value={h.code}>
-              {h.label}
+              {h.name_en} ({h.code})
             </option>
           ))}
         </select>
