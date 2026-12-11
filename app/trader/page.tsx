@@ -27,12 +27,26 @@ interface TraderLoadItem {
   } | null;
 }
 
+interface SampleBill {
+  ewbNo: string;
+  fromHub: string;
+  fromPlace: string;
+  toHub: string;
+  toPlace: string;
+  goods: string;
+  weightKg: number;
+  suggestedPriceInr?: number;
+  validUpto: string;
+}
+
 export default function TraderPage() {
   const [hubs, setHubs] = useState<Hub[]>([]);
   const [loads, setLoads] = useState<TraderLoadItem[]>([]);
+  const [sampleBills, setSampleBills] = useState<SampleBill[]>([]);
   const [totalOpen, setTotalOpen] = useState(0);
 
   const [ewbNo, setEwbNo] = useState("");
+  const [fetchedBill, setFetchedBill] = useState<SampleBill | null>(null);
   const [ewbNotice, setEwbNotice] = useState<string | null>(null);
   const [ewbError, setEwbError] = useState<string | null>(null);
   const [entryMode, setEntryMode] = useState<"api" | "manual">("manual");
@@ -58,9 +72,10 @@ export default function TraderPage() {
 
   const refreshData = useCallback(async () => {
     try {
-      const [hubRes, loadRes] = await Promise.all([
+      const [hubRes, loadRes, ewbRes] = await Promise.all([
         fetch("/api/hubs"),
         fetch("/api/trader/loads"),
+        fetch("/api/mock/ewaybill"),
       ]);
       if (hubRes.ok) {
         const hData = (await hubRes.json()) as { hubs: Hub[] };
@@ -73,6 +88,10 @@ export default function TraderPage() {
         };
         setLoads(lData.loads || []);
         setTotalOpen(lData.totalOpen ?? lData.loads?.length ?? 0);
+      }
+      if (ewbRes.ok) {
+        const eData = (await ewbRes.json()) as { bills: SampleBill[] };
+        setSampleBills(eData.bills || []);
       }
     } catch {
       // ignore
@@ -90,14 +109,16 @@ export default function TraderPage() {
     }
   }, [refreshData]);
 
-  async function fetchEwayBill() {
-    const code = ewbNo.trim();
+  async function fetchEwayBill(overrideNo?: string) {
+    const code = (overrideNo ?? ewbNo).trim();
     if (!code) {
       setEwbError("Enter an e-way bill number first.");
       return;
     }
+    if (overrideNo) setEwbNo(overrideNo);
     setEwbError(null);
     setEwbNotice(null);
+    setFetchedBill(null);
     setFetchingEwb(true);
     try {
       const res = await fetch(
@@ -109,13 +130,9 @@ export default function TraderPage() {
         setEntryMode("manual");
         return;
       }
-      const data = (await res.json()) as {
-        fromHub: string;
-        toHub: string;
-        goods: string;
-        weightKg: number;
-        suggestedPriceInr?: number;
-      };
+      const data = (await res.json()) as SampleBill;
+      setEwbNo(data.ewbNo);
+      setFetchedBill(data);
       setPickupHub(data.fromHub);
       setDropHub(data.toHub);
       setGoods(data.goods);
@@ -176,6 +193,8 @@ export default function TraderPage() {
       setGoods("");
       setEwbNo("");
       setEwbNotice(null);
+      setFetchedBill(null);
+      setEntryMode("manual");
       await refreshData();
     } catch {
       setFormError("Network error posting load.");
@@ -260,13 +279,71 @@ export default function TraderPage() {
             <button
               type="button"
               className="btn"
-              onClick={fetchEwayBill}
+              onClick={() => void fetchEwayBill()}
               disabled={fetchingEwb}
             >
               <Search size={15} aria-hidden="true" />
               {fetchingEwb ? "Fetching..." : "Fetch details"}
             </button>
           </div>
+          {sampleBills.length > 0 && (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 6,
+                marginTop: 4,
+              }}
+            >
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                <span className="hint" style={{ fontSize: 12 }}>
+                  Sample bills:
+                </span>
+                {sampleBills
+                  .filter((b) =>
+                    [
+                      "EWB-OD-1001",
+                      "EWB-OD-1004",
+                      "EWB-OD-1006",
+                      "EWB-OD-1007",
+                      "EWB-OD-1011",
+                      "EWB-OD-1014",
+                    ].includes(b.ewbNo)
+                  )
+                  .map((b) => (
+                    <button
+                      key={b.ewbNo}
+                      type="button"
+                      className="btn btn-sm"
+                      style={{ minHeight: 30, padding: "0 10px", fontSize: 12 }}
+                      disabled={fetchingEwb}
+                      onClick={() => void fetchEwayBill(b.ewbNo)}
+                    >
+                      {b.ewbNo} ({b.fromHub}→{b.toHub})
+                    </button>
+                  ))}
+              </div>
+              <select
+                aria-label="Pick any synthetic e-way bill"
+                className="select"
+                style={{ minHeight: 36, fontSize: 13 }}
+                value=""
+                onChange={(e) => {
+                  if (e.target.value) void fetchEwayBill(e.target.value);
+                }}
+              >
+                <option value="">
+                  Browse all {sampleBills.length} synthetic e-way bills...
+                </option>
+                {sampleBills.map((b) => (
+                  <option key={b.ewbNo} value={b.ewbNo}>
+                    {b.ewbNo} — {b.fromHub} to {b.toHub} ({b.goods},{" "}
+                    {b.weightKg / 1000} t)
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           {ewbError && (
             <span className="error-text" role="alert">
               {ewbError}
@@ -274,6 +351,30 @@ export default function TraderPage() {
           )}
           {ewbNotice && (
             <span style={{ fontSize: 13, color: "var(--go)" }}>{ewbNotice}</span>
+          )}
+          {fetchedBill && (
+            <div
+              style={{
+                marginTop: 4,
+                padding: "10px 12px",
+                borderRadius: 10,
+                background: "var(--surface-soft)",
+                border: "1px solid var(--accent-border)",
+                fontSize: 13,
+                display: "flex",
+                flexDirection: "column",
+                gap: 3,
+              }}
+            >
+              <div>
+                <strong>{fetchedBill.ewbNo}</strong> · {fetchedBill.fromPlace}{" "}
+                to {fetchedBill.toPlace}
+              </div>
+              <div className="hint">
+                Goods: {fetchedBill.goods} ({fetchedBill.weightKg} kg) · Valid
+                upto {new Date(fetchedBill.validUpto).toLocaleDateString("en-IN")}
+              </div>
+            </div>
           )}
         </div>
 
@@ -496,7 +597,21 @@ export default function TraderPage() {
                     <td className="num">
                       {l.price_inr ? `₹${l.price_inr}` : "—"}
                     </td>
-                    <td>{l.entry_mode}</td>
+                    <td>
+                      {l.entry_mode}
+                      {l.ewb_no && (
+                        <div style={{ marginTop: 3 }}>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            style={{ minHeight: 24, padding: "0 8px", fontSize: 11.5 }}
+                            onClick={() => void fetchEwayBill(l.ewb_no!)}
+                          >
+                            {l.ewb_no}
+                          </button>
+                        </div>
+                      )}
+                    </td>
                     <td>
                       {l.match ? (
                         <span className="pill pill-wait">
